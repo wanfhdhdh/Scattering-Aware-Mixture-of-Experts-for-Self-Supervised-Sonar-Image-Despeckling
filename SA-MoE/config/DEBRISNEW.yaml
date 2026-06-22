@@ -1,0 +1,85 @@
+# config/DEBRIS.yaml
+
+model:
+  kwargs:
+    type: MMBSN
+    pd_a: 5
+    pd_b: 2
+    pd_pad: 2
+    R3: True
+    R3_T: 8
+    R3_p: 0.16
+    in_ch: 3
+    bsn_base_ch: 128
+    bsn_num_module: 9
+    DCL1_num: 2
+    DCL2_num: 7
+    mask_type: 'o_fsz'
+    encoder_type: 'dinov2'
+    injection_mode: 'film'
+    router_mode: 'full'
+    active_experts: [1,2,3,4]
+model_input: [noisy]
+
+trainer: Trainer
+
+training:
+  dataset: preped_RN_data  # 训练集类名
+
+  dataset_args:
+    crop_size: [160, 160]  # 你的训练 patch 大小
+    aug: ['hflip', 'rot']
+    n_repeat: 4
+  
+  batch_size: 4
+  max_epoch: 7
+  
+  init_lr: 1e-4
+  scheduler:
+    type: step
+    step:
+      step_size: 8
+      gamma: 0.1
+  loss: 1*self_L1
+  tmp_info: []
+  optimizer:
+    type: Adam
+    Adam:
+      betas: [0.9, 0.999]
+
+  warmup: False
+  warmup_iter: 200
+
+validation:
+  dataset: DEBRIS_Val  # 【重要】这里一定要写 DEBRIS_Val
+
+  dataset_args:
+    crop_size: None # 验证/测试时不需要裁剪，处理全图
+    n_data: 64      # 验证时取多少张图片进行测试（可以根据需要修改）
+
+  add_con: 0.5
+  floor: True
+  val: True        # 开启验证
+  save_image: True # 【重要】开启保存图片，这样你才能看到去噪结果
+  
+  start_epoch: 1
+  interval_epoch: 1
+  
+checkpoint:
+  save: True
+  start_epoch: 1
+  interval_epoch: 1
+  ckpt_save_folder: output/MMBSN_DEBRIS_Result
+
+log:
+  interval_iter: 10
+test:
+  dataset: DEBRIS_Val  # 或者自定义一个名称
+  dataset_args:
+    crop_size: None    # 测试时通常不裁剪，处理整张图
+    n_data: 0          # 0 表示处理目录下所有图片
+  
+  add_con: 0.5         # BSN 常见的后处理偏移
+  floor: True          # 是否取整
+  save_image: True     # 必须为 True 才能看到结果
+  
